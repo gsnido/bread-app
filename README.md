@@ -1,3 +1,12 @@
+# General notes on the Bread app
+
+In order to work remotely in the app development, remember to have an extra terminal with ssh:
+```bash
+ssh -L 5173:localhost:5173 <user>@<remote-host>
+```
+
+
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
