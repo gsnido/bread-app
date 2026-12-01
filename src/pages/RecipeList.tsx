@@ -37,6 +37,7 @@ export default function RecipeList() {
                 <Thumb blob={data?.covers.get(r.id)} />
                 <span className="card-text">
                 <strong>{r.name}</strong>
+                {r.description && <span className="small description">{r.description}</span>}
                 <span className="muted small">
                   {math.flourG > 0 ? `${gramsText(math.flourG)} flour · ${pctText(math.hydrationPct)} hydration · ` : ''}
                   updated {dateFmt.format(r.updatedAt)}

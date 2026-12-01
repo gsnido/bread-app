@@ -62,7 +62,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .button { border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.8rem; }
 .button.primary { color: var(--accent-text); }
 
-.card-list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.card-list { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .card {
   display: flex; flex-direction: column; gap: 0.2rem;
   padding: 0.8rem 1rem; background: var(--card);
@@ -116,6 +116,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .star.on { color: var(--accent); }
 
 .with-thumb { flex-direction: row; align-items: center; gap: 0.8rem; }
+.description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-text { display: flex; flex-direction: column; gap: 0.2rem; flex: 1; min-width: 0; }
 .thumb { border-radius: 8px; object-fit: cover; flex: none; display: block; }
 .thumb.placeholder { background: var(--line); opacity: 0.5; }

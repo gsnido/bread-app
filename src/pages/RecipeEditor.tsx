@@ -25,6 +25,7 @@ import { dateFmt } from '../lib/format.ts';
 /** The editable part of a recipe. */
 interface Draft {
   name: string;
+  description: string;
   notes: string;
   ovenTempC?: number;
   bakeMin?: number;
@@ -34,6 +35,7 @@ interface Draft {
 
 const emptyDraft = (): Draft => ({
   name: '',
+  description: '',
   notes: '',
   ingredients: [
     newIngredient('Bread flour', 500, 'flour'),
@@ -45,6 +47,7 @@ const emptyDraft = (): Draft => ({
 
 const draftFrom = (r: Recipe): Draft => ({
   name: r.name,
+  description: r.description ?? '',
   notes: r.notes ?? '',
   ovenTempC: r.ovenTempC,
   bakeMin: r.bakeMin,
@@ -56,6 +59,7 @@ const draftFrom = (r: Recipe): Draft => ({
 function cleanDraft(d: Draft) {
   return {
     name: d.name.trim(),
+    description: d.description.trim() || undefined,
     notes: d.notes.trim() || undefined,
     ovenTempC: d.ovenTempC,
     bakeMin: d.bakeMin,
@@ -166,6 +170,16 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
           onChange={(e) => set('name', e.target.value)}
           placeholder="e.g. Country sourdough"
           autoFocus={isNew}
+        />
+      </label>
+
+      <label className="field">
+        <span>Short description</span>
+        <input
+          value={draft.description}
+          onChange={(e) => set('description', e.target.value)}
+          placeholder="e.g. Open-crumb sourdough with 20% whole wheat"
+          maxLength={120}
         />
       </label>
 

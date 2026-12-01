@@ -25,6 +25,7 @@ export interface Step {
 export interface Recipe {
   id: string;
   name: string;
+  description?: string; // one line, shown under the name in the list
   notes?: string;
   ingredients: Ingredient[]; // array order = display order
   steps: Step[];
