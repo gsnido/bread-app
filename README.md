@@ -5,6 +5,10 @@ In order to work remotely in the app development, remember to have an extra term
 ssh -L 5173:localhost:5173 <user>@<remote-host>
 ```
 
+To start the server:
+```bash
+npm run dev
+```
 
 
 # React + TypeScript + Vite

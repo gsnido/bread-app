@@ -21,6 +21,8 @@ import BakersStats from '../components/BakersStats.tsx';
 import IngredientsEditor from '../components/IngredientsEditor.tsx';
 import StepsEditor from '../components/StepsEditor.tsx';
 import NumberField from '../components/NumberField.tsx';
+import PhotoGallery from '../components/PhotoGallery.tsx';
+import Comments from '../components/Comments.tsx';
 import { dateTimeFmt, durationText, fromLocalInput, timeFmt, toLocalInput } from '../lib/format.ts';
 
 /** One tap logs these with the current time. Edit the list to match how you bake. */
@@ -237,6 +239,9 @@ function SessionForm({ session }: { session: Session }) {
         </ol>
       )}
 
+      <h2>Photos</h2>
+      <PhotoGallery owner={{ sessionId: session.id }} events={session.events} />
+
       {/* ---------- What went into the dough ---------- */}
       <h2>Ingredients</h2>
       <BakersStats math={math} />
@@ -282,6 +287,9 @@ function SessionForm({ session }: { session: Session }) {
         <span>Notes</span>
         <textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} placeholder="What to change next time" />
       </label>
+
+      <h2>Comments</h2>
+      <Comments owner={{ sessionId: session.id }} />
 
       <div className="actions">
         {finished ? (

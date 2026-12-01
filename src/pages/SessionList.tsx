@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, listSessions } from '../db.ts';
+import { db, getCovers, listSessions } from '../db.ts';
+import Thumb from '../components/Thumb.tsx';
 import { dateTimeFmt } from '../lib/format.ts';
 
 export default function SessionList() {
@@ -9,7 +10,8 @@ export default function SessionList() {
     const recipeIds = [...new Set(sessions.map((s) => s.recipeId).filter((id): id is string => !!id))];
     const recipes = await db.recipes.bulkGet(recipeIds);
     const recipeName = new Map(recipes.filter((r) => r).map((r) => [r!.id, r!.name]));
-    return { sessions, recipeName };
+    const covers = await getCovers('sessionId', sessions.map((s) => s.id));
+    return { sessions, recipeName, covers };
   }, []);
 
   return (
@@ -27,7 +29,9 @@ export default function SessionList() {
       <ul className="card-list">
         {data?.sessions.map((s) => (
           <li key={s.id}>
-            <Link to={`/sessions/${s.id}`} className="card">
+            <Link to={`/sessions/${s.id}`} className="card with-thumb">
+              <Thumb blob={data.covers.get(s.id)} />
+              <span className="card-text">
               <span className="row-between">
                 <strong>{s.name}</strong>
                 {!s.endedAt && <span className="badge">In progress</span>}
@@ -36,6 +40,7 @@ export default function SessionList() {
               <span className="muted small">
                 {dateTimeFmt.format(s.startedAt)}
                 {s.recipeId ? ` · from ${data.recipeName.get(s.recipeId) ?? 'a deleted recipe'}` : ' · blank'}
+              </span>
               </span>
             </Link>
           </li>

@@ -4,6 +4,7 @@ import RecipeEditor from './pages/RecipeEditor.tsx';
 import SessionList from './pages/SessionList.tsx';
 import NewSession from './pages/NewSession.tsx';
 import SessionScreen from './pages/SessionScreen.tsx';
+import BackupPage from './pages/BackupPage.tsx';
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
         <nav>
           <NavLink to="/" end>Recipes</NavLink>
           <NavLink to="/sessions">Bakes</NavLink>
+          <NavLink to="/backup">Backup</NavLink>
         </nav>
       </header>
       <main>
@@ -23,6 +25,7 @@ export default function App() {
           <Route path="/sessions" element={<SessionList />} />
           <Route path="/sessions/new" element={<NewSession />} />
           <Route path="/sessions/:id" element={<SessionScreen />} />
+          <Route path="/backup" element={<BackupPage />} />
           <Route path="*" element={<p>Page not found. <Link to="/">Back to recipes</Link></p>} />
         </Routes>
       </main>

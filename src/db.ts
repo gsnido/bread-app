@@ -324,10 +324,12 @@ export async function updateEvent(
 }
 
 export async function deleteEvent(sessionId: string, eventId: string): Promise<void> {
-  await db.transaction('rw', db.sessions, async () => {
+  await db.transaction('rw', db.sessions, db.photos, async () => {
     const s = await db.sessions.get(sessionId);
     if (!s) throw new Error('Session not found');
     await db.sessions.update(sessionId, { events: s.events.filter((e) => e.id !== eventId) });
+    // Photos linked to this event stay, but lose the link.
+    await db.photos.where('eventId').equals(eventId).modify({ eventId: undefined });
   });
 }
 
@@ -466,6 +468,19 @@ export function listPhotos(owner: Owner): Promise<Photo[]> {
   return db.photos.where(field).equals(value).sortBy('createdAt');
 }
 
+export async function updatePhoto(
+  photoId: string,
+  patch: { caption?: string; eventId?: string },
+): Promise<void> {
+  await db.photos.update(photoId, patch);
+}
+
+/** Cover photos for many owners at once, e.g. for list thumbnails. Returns ownerId -> thumbnail. */
+export async function getCovers(field: 'recipeId' | 'sessionId', ids: string[]): Promise<Map<string, Blob>> {
+  const photos = await db.photos.where(field).anyOf(ids).filter((p) => p.isCover === 1).toArray();
+  return new Map(photos.map((p) => [p[field]!, p.thumb]));
+}
+
 export async function getPhotoFull(photoId: string): Promise<Blob | undefined> {
   return (await db.photoBlobs.get(photoId))?.data;
 }
@@ -482,8 +497,16 @@ export async function setCover(photoId: string): Promise<void> {
 
 export async function deletePhoto(photoId: string): Promise<void> {
   await db.transaction('rw', db.photos, db.photoBlobs, async () => {
+    const p = await db.photos.get(photoId);
+    if (!p) return;
     await db.photos.delete(photoId);
     await db.photoBlobs.delete(photoId);
+    if (p.isCover === 1) {
+      // Promote the oldest remaining photo to cover.
+      const [field, value] = p.recipeId ? ['recipeId', p.recipeId] : ['sessionId', p.sessionId!];
+      const rest = await db.photos.where(field).equals(value).sortBy('createdAt');
+      if (rest[0]) await db.photos.update(rest[0].id, { isCover: 1 });
+    }
   });
 }
 

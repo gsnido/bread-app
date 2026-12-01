@@ -18,6 +18,8 @@ import BakersStats from '../components/BakersStats.tsx';
 import IngredientsEditor from '../components/IngredientsEditor.tsx';
 import StepsEditor from '../components/StepsEditor.tsx';
 import NumberField from '../components/NumberField.tsx';
+import PhotoGallery from '../components/PhotoGallery.tsx';
+import Comments from '../components/Comments.tsx';
 import { dateFmt } from '../lib/format.ts';
 
 /** The editable part of a recipe. */
@@ -232,6 +234,16 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
           </div>
         </div>
       )}
+
+      {!isNew && (
+        <>
+          <h2>Photos</h2>
+          <PhotoGallery owner={{ recipeId: recipe.id }} />
+          <h2>Comments</h2>
+          <Comments owner={{ recipeId: recipe.id }} />
+        </>
+      )}
+      {isNew && <p className="muted small">You can add photos and comments after creating the recipe.</p>}
 
       {bakes && bakes.length > 0 && (
         <>

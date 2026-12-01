@@ -115,6 +115,30 @@ button:disabled { opacity: 0.5; cursor: default; }
 .star { font-size: 1.5rem; line-height: 1; padding: 0.2rem 0.4rem; color: var(--line); }
 .star.on { color: var(--accent); }
 
+.with-thumb { flex-direction: row; align-items: center; gap: 0.8rem; }
+.card-text { display: flex; flex-direction: column; gap: 0.2rem; flex: 1; min-width: 0; }
+.thumb { border-radius: 8px; object-fit: cover; flex: none; display: block; }
+.thumb.placeholder { background: var(--line); opacity: 0.5; }
+
+.photo-grid { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.5rem; }
+.photo-grid li { display: flex; flex-direction: column; gap: 0.2rem; }
+.photo-tile { position: relative; padding: 0; border: none; background: none; border-radius: 8px; overflow: hidden; }
+.photo-tile .thumb { width: 100%; height: auto; aspect-ratio: 1; }
+.cover-tag { position: absolute; left: 4px; top: 4px; font-size: 0.7rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--accent); color: var(--accent-text); }
+.photo-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+label.button { position: relative; }
+
+.overlay { position: fixed; inset: 0; background: rgb(0 0 0 / 0.75); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 10; }
+.viewer { background: var(--bg); border-radius: 12px; padding: 1rem; max-width: 900px; width: 100%; max-height: 100%; overflow: auto; }
+.viewer img { display: block; max-width: 100%; max-height: 65vh; margin: 0 auto 0.5rem; border-radius: 8px; }
+
+.comment-list { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid; gap: 0.4rem; }
+.comment { padding: 0.5rem 0.7rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.comment-body { margin: 0.2rem 0 0; white-space: pre-wrap; }
+
+.check { display: flex; align-items: center; gap: 0.5rem; }
+.ok { color: var(--accent); }
+
 .variant-box { margin-top: 1rem; padding: 0.75rem 1rem; border: 1px dashed var(--accent); border-radius: 12px; }
 
 @media (max-width: 560px) {
