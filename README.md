@@ -10,6 +10,28 @@ To start the server:
 npm run dev
 ```
 
+## Live app
+
+The app is published at <https://gsnido.github.io/bread-app/>. Every push to `main` rebuilds and
+redeploys it automatically (see `.github/workflows/deploy.yml` and the repo's Actions tab).
+
+To install it on a phone:
+- **Android (Chrome):** open the link, then tap "Install app" in the top bar, or use the menu, then "Add to Home screen".
+- **iPhone/iPad (Safari):** open the link, tap Share, then "Add to Home Screen".
+
+After the first visit the app works offline. When a new version is deployed, a banner offers
+to reload; nothing changes until you tap "Reload".
+
+Data lives only in the browser where it was entered (the installed app and the browser tab
+count as the same place on Android, but not always on iOS). Use the Backup tab to move data
+between devices and to keep copies.
+
+To test the production build locally (it is served under `/bread-app/`, like on GitHub Pages):
+```bash
+npm run build
+npm run preview
+```
+
 
 # React + TypeScript + Vite
 

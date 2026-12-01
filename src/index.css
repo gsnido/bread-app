@@ -37,6 +37,14 @@ h2 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
 .topbar nav { display: flex; gap: 1rem; }
 .topbar nav a { text-decoration: none; color: var(--muted); }
 .topbar nav a.active { color: var(--text); font-weight: 600; border-bottom: 2px solid var(--accent); }
+.install { margin-left: auto; font-size: 0.85rem; padding: 0.3rem 0.7rem; }
+.toast {
+  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
+  width: max-content; max-width: calc(100% - 2rem);
+  padding: 0.6rem 0.8rem; background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
 .brand { font-weight: 700; text-decoration: none; color: var(--text); }
 
 .muted { color: var(--muted); }

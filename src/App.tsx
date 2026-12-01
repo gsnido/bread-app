@@ -5,6 +5,8 @@ import SessionList from './pages/SessionList.tsx';
 import NewSession from './pages/NewSession.tsx';
 import SessionScreen from './pages/SessionScreen.tsx';
 import BackupPage from './pages/BackupPage.tsx';
+import UpdatePrompt from './components/UpdatePrompt.tsx';
+import InstallButton from './components/InstallButton.tsx';
 
 export default function App() {
   return (
@@ -16,6 +18,7 @@ export default function App() {
           <NavLink to="/sessions">Bakes</NavLink>
           <NavLink to="/backup">Backup</NavLink>
         </nav>
+        <InstallButton />
       </header>
       <main>
         <Routes>
@@ -29,6 +32,7 @@ export default function App() {
           <Route path="*" element={<p>Page not found. <Link to="/">Back to recipes</Link></p>} />
         </Routes>
       </main>
+      <UpdatePrompt />
     </div>
   );
 }
