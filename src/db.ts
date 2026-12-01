@@ -10,7 +10,11 @@ export interface Ingredient {
   name: string;
   grams: number;
   kind: IngredientKind;
+  /** Leaven only: water as % of the leaven's own flour. Missing = 100%. */
+  hydrationPct?: number;
 }
+
+export const DEFAULT_LEAVEN_HYDRATION = 100;
 
 export interface Step {
   id: string;
@@ -136,6 +140,7 @@ function ownerKey(owner: Owner): ['recipeId' | 'sessionId', string] {
 
 export const newIngredient = (name = '', grams = 0, kind: IngredientKind = 'other'): Ingredient => ({
   id: uid(), name, grams, kind,
+  ...(kind === 'leaven' ? { hydrationPct: DEFAULT_LEAVEN_HYDRATION } : {}),
 });
 export const newStep = (text = '', durationMin?: number): Step => ({ id: uid(), text, durationMin });
 
@@ -304,6 +309,32 @@ export async function addEvent(sessionId: string, label: string, note?: string):
   return ev.id;
 }
 
+export async function updateEvent(
+  sessionId: string,
+  eventId: string,
+  patch: Partial<Omit<SessionEvent, 'id'>>,
+): Promise<void> {
+  await db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(sessionId);
+    if (!s) throw new Error('Session not found');
+    await db.sessions.update(sessionId, {
+      events: s.events.map((e) => (e.id === eventId ? { ...e, ...patch } : e)),
+    });
+  });
+}
+
+export async function deleteEvent(sessionId: string, eventId: string): Promise<void> {
+  await db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(sessionId);
+    if (!s) throw new Error('Session not found');
+    await db.sessions.update(sessionId, { events: s.events.filter((e) => e.id !== eventId) });
+  });
+}
+
+export async function reopenSession(id: string): Promise<void> {
+  await db.sessions.update(id, { endedAt: undefined });
+}
+
 export async function finishSession(id: string, result: Partial<SessionFields> = {}): Promise<void> {
   await updateSession(id, { ...result, endedAt: now() });
 }
@@ -458,29 +489,55 @@ export async function deletePhoto(photoId: string): Promise<void> {
 
 // ---------- Baker's percentages ----------
 
+/** Split a leaven into its flour and water, using its hydration (default 100%). */
+export function leavenSplit(i: Ingredient): { flourG: number; waterG: number } {
+  const h = i.hydrationPct ?? DEFAULT_LEAVEN_HYDRATION;
+  const flourG = i.grams / (1 + h / 100);
+  return { flourG, waterG: i.grams - flourG };
+}
+
 export interface BakersMath {
-  flourG: number;
+  flourG: number; // total flour, including the flour inside the leaven
+  waterG: number; // total liquid, including the water inside the leaven
+  leavenFlourG: number;
+  leavenWaterG: number;
+  doughG: number;
   hydrationPct: number | null; // null when there is no flour
   saltPct: number | null;
-  leavenPct: number | null;
-  perIngredient: Record<string, number | null>; // ingredient id -> %
+  leavenPct: number | null; // leaven weight / total flour
+  prefermentedFlourPct: number | null; // leaven flour / total flour
+  perIngredient: Record<string, number | null>; // ingredient id -> % of total flour
 }
 
 export function bakersPercentages(ingredients: Ingredient[]): BakersMath {
   const total = (kind: IngredientKind) =>
     ingredients.filter((i) => i.kind === kind).reduce((sum, i) => sum + i.grams, 0);
-  const flourG = total('flour');
+  let leavenFlourG = 0;
+  let leavenWaterG = 0;
+  for (const i of ingredients) {
+    if (i.kind !== 'leaven') continue;
+    const split = leavenSplit(i);
+    leavenFlourG += split.flourG;
+    leavenWaterG += split.waterG;
+  }
+  const flourG = total('flour') + leavenFlourG;
+  const waterG = total('liquid') + leavenWaterG;
   const pct = (g: number) => (flourG > 0 ? (100 * g) / flourG : null);
   return {
     flourG,
-    hydrationPct: pct(total('liquid')),
+    waterG,
+    leavenFlourG,
+    leavenWaterG,
+    doughG: ingredients.reduce((sum, i) => sum + i.grams, 0),
+    hydrationPct: pct(waterG),
     saltPct: pct(total('salt')),
     leavenPct: pct(total('leaven')),
+    prefermentedFlourPct: pct(leavenFlourG),
     perIngredient: Object.fromEntries(ingredients.map((i) => [i.id, pct(i.grams)])),
   };
 }
 
-/** Scale all ingredients so total flour equals targetFlourG. */
+/** Scale all ingredients so total flour (including leaven flour) equals targetFlourG. */
 export function scaleToFlour(ingredients: Ingredient[], targetFlourG: number): Ingredient[] {
   const { flourG } = bakersPercentages(ingredients);
   if (flourG === 0) return ingredients;

@@ -33,11 +33,15 @@ h1 { font-size: 1.5rem; margin: 0.5rem 0; }
 h2 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
 
 .app { max-width: 760px; margin: 0 auto; padding: 0 1rem 4rem; }
-.topbar { padding: 0.75rem 0; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.topbar { padding: 0.75rem 0; border-bottom: 1px solid var(--line); margin-bottom: 1rem; display: flex; align-items: center; gap: 1.5rem; }
+.topbar nav { display: flex; gap: 1rem; }
+.topbar nav a { text-decoration: none; color: var(--muted); }
+.topbar nav a.active { color: var(--text); font-weight: 600; border-bottom: 2px solid var(--accent); }
 .brand { font-weight: 700; text-decoration: none; color: var(--text); }
 
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
+.tiny { font-size: 0.75rem; }
 .error { color: var(--danger); }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 
@@ -70,7 +74,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .field > span { font-size: 0.85rem; color: var(--muted); }
 
 .stats {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.75rem;
 }
 .stats div { display: flex; flex-direction: column; }
@@ -78,6 +82,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 .ingredients { display: grid; gap: 0.4rem; margin-bottom: 0.5rem; }
 .ing-row { display: grid; grid-template-columns: 1fr 5.5rem 6rem 3.5rem auto; gap: 0.4rem; align-items: center; }
 .ing-head { padding: 0 0.2rem; }
+.ing-item { display: grid; gap: 0.3rem; }
+.leaven-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; border-left: 3px solid var(--accent); margin-left: 0.2rem; }
+.leaven-row label { display: flex; align-items: center; gap: 0.3rem; }
 .pct { text-align: right; font-variant-numeric: tabular-nums; }
 .row-actions { display: flex; gap: 0.2rem; }
 .row-actions button { padding: 0.3rem 0.5rem; }
@@ -87,16 +94,34 @@ button:disabled { opacity: 0.5; cursor: default; }
 .step-row label { display: flex; align-items: center; gap: 0.3rem; }
 .narrow { width: 4.5rem; }
 
-.scale { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
-.scale label { display: flex; align-items: center; gap: 0.3rem; }
-.scale input { width: 5.5rem; }
+.inline-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.inline-fields label { display: flex; align-items: center; gap: 0.3rem; }
+.inline-fields input { width: 5.5rem; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.wide { width: 100%; display: block; margin: 0.5rem 0; padding: 0.7rem; }
+.as-button { width: 100%; text-align: left; font: inherit; }
+.badge { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--accent); color: var(--accent-text); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chips button { border-radius: 999px; padding: 0.35rem 0.8rem; }
+.chips button:active { background: var(--accent); color: var(--accent-text); }
+.timeline { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.3rem; }
+.event { padding: 0.5rem 0.6rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.event-main { display: grid; grid-template-columns: 4.8rem 1fr auto auto; gap: 0.6rem; align-items: center; }
+.event-time { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.event .inline-fields input, .event-entry input { width: auto; flex: 1 1 9rem; }
+.rating { display: flex; gap: 0.2rem; }
+.star { font-size: 1.5rem; line-height: 1; padding: 0.2rem 0.4rem; color: var(--line); }
+.star.on { color: var(--accent); }
+
 .variant-box { margin-top: 1rem; padding: 0.75rem 1rem; border: 1px dashed var(--accent); border-radius: 12px; }
 
 @media (max-width: 560px) {
   .stats { grid-template-columns: repeat(3, 1fr); }
-  .ing-row { grid-template-columns: 1fr 4.5rem 5.5rem; }
+  .event-main { grid-template-columns: 4.8rem 1fr auto; }
+  .event-main .tiny { grid-column: 2 / span 2; grid-row: 2; }
+  .ing-row { grid-template-columns: 1fr 4.5rem 6.2rem; }
   .ing-row .pct { grid-column: 1; text-align: left; }
   .ing-row .row-actions { grid-column: 2 / span 2; justify-content: flex-end; }
   .ing-head span:nth-child(n + 4) { display: none; }

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { bakersPercentages, listRecipes } from '../db.ts';
+import { dateFmt, gramsText } from '../lib/format.ts';
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const pctText = (p: number | null) => (p === null ? '–' : `${Math.round(p)}%`);
 
 export default function RecipeList() {
@@ -30,7 +30,7 @@ export default function RecipeList() {
               <Link to={`/recipes/${r.id}`} className="card">
                 <strong>{r.name}</strong>
                 <span className="muted small">
-                  {math.flourG > 0 ? `${math.flourG} g flour · ${pctText(math.hydrationPct)} hydration · ` : ''}
+                  {math.flourG > 0 ? `${gramsText(math.flourG)} flour · ${pctText(math.hydrationPct)} hydration · ` : ''}
                   updated {dateFmt.format(r.updatedAt)}
                 </span>
               </Link>

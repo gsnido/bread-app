@@ -6,17 +6,19 @@ import {
   createRecipe,
   db,
   newIngredient,
-  newStep,
   saveAsVariant,
-  scaleToFlour,
   softDeleteRecipe,
+  startSessionFromRecipe,
   updateRecipe,
   type Ingredient,
-  type IngredientKind,
   type Recipe,
   type Step,
 } from '../db.ts';
+import BakersStats from '../components/BakersStats.tsx';
+import IngredientsEditor from '../components/IngredientsEditor.tsx';
+import StepsEditor from '../components/StepsEditor.tsx';
 import NumberField from '../components/NumberField.tsx';
+import { dateFmt } from '../lib/format.ts';
 
 /** The editable part of a recipe. */
 interface Draft {
@@ -27,8 +29,6 @@ interface Draft {
   ingredients: Ingredient[];
   steps: Step[];
 }
-
-const KINDS: IngredientKind[] = ['flour', 'liquid', 'salt', 'leaven', 'other'];
 
 const emptyDraft = (): Draft => ({
   name: '',
@@ -64,16 +64,6 @@ function cleanDraft(d: Draft) {
   };
 }
 
-function move<T>(list: T[], index: number, delta: number): T[] {
-  const target = index + delta;
-  if (target < 0 || target >= list.length) return list;
-  const copy = [...list];
-  [copy[index], copy[target]] = [copy[target], copy[index]];
-  return copy;
-}
-
-const pctText = (p: number | null, digits = 1) => (p === null ? '–' : `${p.toFixed(digits)}%`);
-
 // ---------- Page: loads the recipe, then shows the form ----------
 
 export default function RecipeEditor() {
@@ -98,7 +88,6 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(cleanDraft(draft)));
   const [variantOpen, setVariantOpen] = useState(false);
   const [changeNote, setChangeNote] = useState('');
-  const [targetFlour, setTargetFlour] = useState<number | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   // Direct parents, for the "Variant of …" line.
@@ -109,16 +98,16 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
     return edges.map((e, i) => ({ edge: e, recipe: rs[i] }));
   }, [recipe?.id]);
 
+  // Bakes that started from this recipe, newest first.
+  const bakes = useLiveQuery(
+    async () => (recipe ? (await db.sessions.where('recipeId').equals(recipe.id).sortBy('startedAt')).reverse() : []),
+    [recipe?.id],
+  );
+
   const math = bakersPercentages(draft.ingredients);
-  const totalDough = draft.ingredients.reduce((s, i) => s + i.grams, 0);
   const dirty = JSON.stringify(cleanDraft(draft)) !== savedJson;
 
-  // --- helpers to update parts of the draft ---
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
-  const setIngredient = (id: string, patch: Partial<Ingredient>) =>
-    set('ingredients', draft.ingredients.map((i) => (i.id === id ? { ...i, ...patch } : i)));
-  const setStep = (id: string, patch: Partial<Step>) =>
-    set('steps', draft.steps.map((s) => (s.id === id ? { ...s, ...patch } : s)));
 
   function validate() {
     const clean = cleanDraft(draft);
@@ -149,6 +138,12 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
     setVariantOpen(false);
     setChangeNote('');
     navigate(`/recipes/${newId}`);
+  }
+
+  async function handleBake() {
+    if (!recipe) return;
+    const sessionId = await startSessionFromRecipe(recipe.id);
+    navigate(`/sessions/${sessionId}`);
   }
 
   async function handleDelete() {
@@ -185,104 +180,16 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
         </p>
       )}
 
-      {/* ---------- Baker's math summary ---------- */}
-      <div className="stats">
-        <div><span className="muted small">Flour</span><strong>{math.flourG} g</strong></div>
-        <div><span className="muted small">Hydration</span><strong>{pctText(math.hydrationPct)}</strong></div>
-        <div><span className="muted small">Salt</span><strong>{pctText(math.saltPct)}</strong></div>
-        <div><span className="muted small">Leaven</span><strong>{pctText(math.leavenPct)}</strong></div>
-        <div><span className="muted small">Dough</span><strong>{Math.round(totalDough)} g</strong></div>
-      </div>
+      <BakersStats math={math} />
 
-      {/* ---------- Ingredients ---------- */}
       <h2>Ingredients</h2>
-      <div className="ingredients">
-        <div className="ing-row ing-head muted small">
-          <span>Name</span><span>Grams</span><span>Type</span><span>%</span><span />
-        </div>
-        {draft.ingredients.map((ing, idx) => (
-          <div className="ing-row" key={ing.id}>
-            <input
-              aria-label="Ingredient name"
-              value={ing.name}
-              onChange={(e) => setIngredient(ing.id, { name: e.target.value })}
-              placeholder="Ingredient"
-            />
-            <NumberField
-              ariaLabel="Grams"
-              value={ing.grams}
-              min={0}
-              onChange={(v) => setIngredient(ing.id, { grams: v ?? 0 })}
-            />
-            <select
-              aria-label="Type"
-              value={ing.kind}
-              onChange={(e) => setIngredient(ing.id, { kind: e.target.value as IngredientKind })}
-            >
-              {KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
-            </select>
-            <span className="pct">{pctText(math.perIngredient[ing.id] ?? null)}</span>
-            <span className="row-actions">
-              <button type="button" aria-label="Move up" onClick={() => set('ingredients', move(draft.ingredients, idx, -1))}>↑</button>
-              <button type="button" aria-label="Move down" onClick={() => set('ingredients', move(draft.ingredients, idx, 1))}>↓</button>
-              <button type="button" aria-label="Remove" onClick={() => set('ingredients', draft.ingredients.filter((i) => i.id !== ing.id))}>✕</button>
-            </span>
-          </div>
-        ))}
-      </div>
-      <button type="button" onClick={() => set('ingredients', [...draft.ingredients, newIngredient()])}>
-        + Add ingredient
-      </button>
+      <IngredientsEditor ingredients={draft.ingredients} math={math} onChange={(v) => set('ingredients', v)} />
 
-      <div className="scale">
-        <span>Scale to</span>
-        <NumberField ariaLabel="Target flour in grams" value={targetFlour} min={0} onChange={setTargetFlour} placeholder="1000" />
-        <span>g flour</span>
-        <button
-          type="button"
-          disabled={!targetFlour || math.flourG === 0}
-          onClick={() => targetFlour && set('ingredients', scaleToFlour(draft.ingredients, targetFlour))}
-        >
-          Scale
-        </button>
-      </div>
-
-      {/* ---------- Steps ---------- */}
       <h2>Steps</h2>
-      <ol className="steps">
-        {draft.steps.map((step, idx) => (
-          <li key={step.id} className="step-row">
-            <textarea
-              aria-label={`Step ${idx + 1}`}
-              rows={2}
-              value={step.text}
-              onChange={(e) => setStep(step.id, { text: e.target.value })}
-              placeholder="e.g. Mix flour and water, rest 30 min"
-            />
-            <label className="small">
-              <NumberField
-                ariaLabel="Duration in minutes"
-                className="narrow"
-                value={step.durationMin}
-                min={0}
-                onChange={(v) => setStep(step.id, { durationMin: v })}
-                placeholder="min"
-              />
-              min
-            </label>
-            <span className="row-actions">
-              <button type="button" aria-label="Move up" onClick={() => set('steps', move(draft.steps, idx, -1))}>↑</button>
-              <button type="button" aria-label="Move down" onClick={() => set('steps', move(draft.steps, idx, 1))}>↓</button>
-              <button type="button" aria-label="Remove" onClick={() => set('steps', draft.steps.filter((s) => s.id !== step.id))}>✕</button>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <button type="button" onClick={() => set('steps', [...draft.steps, newStep()])}>+ Add step</button>
+      <StepsEditor steps={draft.steps} onChange={(v) => set('steps', v)} />
 
-      {/* ---------- Bake settings and notes ---------- */}
       <h2>Bake</h2>
-      <div className="scale">
+      <div className="inline-fields">
         <label className="small">Oven <NumberField ariaLabel="Oven temperature" className="narrow" value={draft.ovenTempC} min={0} onChange={(v) => set('ovenTempC', v)} /> °C</label>
         <label className="small">Time <NumberField ariaLabel="Bake time" className="narrow" value={draft.bakeMin} min={0} onChange={(v) => set('bakeMin', v)} /> min</label>
       </div>
@@ -292,7 +199,6 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
         <textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
       </label>
 
-      {/* ---------- Actions ---------- */}
       {error && <p className="error">{error}</p>}
 
       <div className="actions">
@@ -301,11 +207,15 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
         </button>
         {!isNew && (
           <>
+            <button type="button" onClick={handleBake} disabled={dirty} title={dirty ? 'Save your changes first' : undefined}>
+              Bake this recipe
+            </button>
             <button type="button" onClick={() => setVariantOpen((o) => !o)}>Save as variant…</button>
             <button type="button" className="danger" onClick={handleDelete}>Delete</button>
           </>
         )}
       </div>
+      {!isNew && dirty && <p className="muted small">Save your changes before starting a bake from this recipe.</p>}
 
       {variantOpen && (
         <div className="variant-box">
@@ -321,6 +231,24 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
             <button type="button" onClick={() => setVariantOpen(false)}>Cancel</button>
           </div>
         </div>
+      )}
+
+      {bakes && bakes.length > 0 && (
+        <>
+          <h2>Bakes of this recipe</h2>
+          <ul className="card-list">
+            {bakes.map((s) => (
+              <li key={s.id}>
+                <Link to={`/sessions/${s.id}`} className="card">
+                  <strong>{dateFmt.format(s.startedAt)}</strong>
+                  <span className="muted small">
+                    {s.endedAt ? (s.rating ? '★'.repeat(s.rating) : 'Finished') : 'In progress'}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
