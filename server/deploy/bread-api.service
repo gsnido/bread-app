@@ -1,0 +1,26 @@
+# /etc/systemd/system/bread-api.service
+[Unit]
+Description=Bread log sync API
+After=network.target
+
+[Service]
+User=bread
+Group=bread
+WorkingDirectory=/opt/bread-app/server
+ExecStart=/usr/bin/node server.mjs
+Environment=PORT=8787
+Environment=DATA_DIR=/var/lib/bread-api
+Environment=ALLOWED_ORIGINS=https://gsnido.github.io
+Restart=on-failure
+
+# Creates /var/lib/bread-api, owned by the bread user. The only writable place.
+StateDirectory=bread-api
+# Hardening: the service can't touch the rest of the system.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

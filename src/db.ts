@@ -1,5 +1,6 @@
 // src/db.ts — local database for the bread app (Dexie / IndexedDB)
 import Dexie, { type EntityTable, type Table } from 'dexie';
+import { outboxMiddleware, type OutboxEntry } from './sync/outbox.ts';
 
 // ---------- Types ----------
 
@@ -114,7 +115,11 @@ export const db = new Dexie('bread-app') as Dexie & {
   photoBlobs: EntityTable<PhotoBlob, 'photoId'>;
   comments: EntityTable<CommentEntry, 'id'>;
   lineage: Table<LineageEdge, [string, string]>;
+  outbox: EntityTable<OutboxEntry, 'key'>;
 };
+
+// Notes every local change in the outbox table, for the sync code (src/sync/).
+db.use(outboxMiddleware());
 
 // Only indexed fields are listed; other fields are stored anyway.
 // To change the schema later, add db.version(2) — never edit version(1).
@@ -125,6 +130,11 @@ db.version(1).stores({
   photoBlobs: 'photoId',
   comments: 'id, recipeId, sessionId, createdAt',
   lineage: '[childId+parentId], childId, parentId',
+});
+
+// Version 2: cloud sync. The outbox lists records changed since the last upload.
+db.version(2).stores({
+  outbox: 'key, ts',
 });
 
 // ---------- Small helpers ----------

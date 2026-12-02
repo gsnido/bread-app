@@ -1,0 +1,19 @@
+{
+  "name": "bread-api",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "adduser": "node cli.mjs adduser",
+    "passwd": "node cli.mjs passwd",
+    "logout-all": "node cli.mjs logout-all"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "better-sqlite3": "^12.11.1",
+    "hono": "^4.13.23"
+  }
+}
