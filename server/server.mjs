@@ -30,7 +30,9 @@ app.get('/api/health', (c) => c.json({ ok: true }));
 // ---------- Login, with a simple per-IP brake on guessing ----------
 
 const failures = new Map(); // ip -> { count, until }
-const clientIp = (c) => c.req.header('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
+// The proxy in front (Apache, nginx or Caddy) appends the real client IP as the LAST entry;
+// earlier entries could have been sent by the client itself, so they are ignored.
+const clientIp = (c) => c.req.header('x-forwarded-for')?.split(',').pop().trim() ?? 'local';
 
 app.post('/api/login', bodyLimit({ maxSize: 10_000 }), async (c) => {
   const ip = clientIp(c);
