@@ -47,19 +47,21 @@ export function outboxMiddleware(): Middleware<DBCore> {
     stack: 'dbcore',
     name: 'outbox',
     create(down) {
+      // Dexie also builds this stack while upgrading an older database, before the
+      // outbox table exists. So look the table up only when it is actually used.
+      const hasOutbox = () => down.schema.tables.some((t) => t.name === 'outbox');
       return {
         ...down,
         // Every read-write transaction that touches a synced table also gets the outbox table.
         transaction(stores, mode, options) {
-          const widened = mode === 'readwrite' && stores.some(isSynced) && !stores.includes('outbox')
+          const widened = mode === 'readwrite' && stores.some(isSynced) && !stores.includes('outbox') && hasOutbox()
             ? [...stores, 'outbox']
             : stores;
           return down.transaction(widened, mode, options);
         },
         table(name) {
           const table = down.table(name);
-          if (!isSynced(name)) return table;
-          const outbox = down.table('outbox');
+          if (!isSynced(name) || !hasOutbox()) return table;
           return {
             ...table,
             async mutate(req: DBCoreMutateRequest) {
@@ -87,7 +89,7 @@ export function outboxMiddleware(): Middleware<DBCore> {
                 deletedKeys.forEach((k) => add(k, 'delete'));
               }
               if (entries.length) {
-                await (outbox as DBCoreTable).mutate({ type: 'put', trans: req.trans, values: entries });
+                await (down.table('outbox') as DBCoreTable).mutate({ type: 'put', trans: req.trans, values: entries });
                 setTimeout(notify, 0);
               }
               return res;
